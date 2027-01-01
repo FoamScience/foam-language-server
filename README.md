@@ -201,3 +201,7 @@ report.
 ## Contributing to this project
 
 Please skim through [CONTRIBUTING.md](/CONTRIBUTING.md) if you plan to join on the fun.
+
+## License
+
+Copyright (C) 2021 Mohammed Elwardi Fadeli. Licensed under the [GNU General Public License](LICENSE), version 3 or (at your option) any later version. Parts of the server come from [dockerfile-language-server](https://github.com/rcjsuen/dockerfile-language-server) by Remy Suen, under the [MIT license](LICENSES/dockerfile-language-server.txt).
