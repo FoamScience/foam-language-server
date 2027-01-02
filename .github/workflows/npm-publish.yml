@@ -1,25 +1,68 @@
-# This workflow will run tests using node and then publish a package to GitHub Packages when a release is created
-# For more information see: https://help.github.com/actions/language-and-framework-guides/publishing-nodejs-packages
-
-name: Publish package to NPM
+# The npm trusted publisher of this package is tied to the name of this file.
+name: Release
 
 on:
-  release:
-    types: [created]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
 
 jobs:
-  publish-npm:
+  release-please:
+    name: Release PR and tag
     runs-on: ubuntu-latest
     permissions:
-      contents: read
-      id-token: write
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - id: release
+        uses: googleapis/release-please-action@v5
+
+  build:
+    name: Test and build the package
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-          registry-url: https://registry.npmjs.org/
-      - run: npm install
-      # trusted publishing (OIDC) needs npm >= 11.5.1; node 22 bundles npm 10
-      - run: npm install -g npm@latest
-      - run: npm publish
+          package-manager-cache: false
+
+      - run: npm ci
+
+      - run: npm test
+
+      - run: npm pack
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-package
+          path: foam-language-server-*.tgz
+          if-no-files-found: error
+
+  publish-npm:
+    name: Publish to npm
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      # Trusted publishing needs npm 11.5.1 or later, which Node 24 bundles.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm-package
+
+      - run: npm publish ./foam-language-server-*.tgz
